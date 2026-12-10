@@ -163,8 +163,8 @@
             <span id="metricSun" class="metric-val tabular-nums">—</span>
           </div>
           <div class="metric-item">
-            <span class="metric-label">Coordonnées</span>
-            <span id="metricCoords" class="metric-val tabular-nums">—</span>
+            <span class="metric-label">Phase lunaire</span>
+            <span id="metricMoon" class="metric-val metric-moon tabular-nums">—</span>
           </div>
         </div>
       </section>
@@ -193,7 +193,7 @@
             <h3>Prévisions sur 7 jours</h3>
             <p id="dailyWeekRange" class="meta-text">Amplitude thermique min → max sur la semaine</p>
           </div>
-          <span class="meta-text">Cliquez un jour pour vent, UV et soleil</span>
+          <span class="meta-text">Cliquez un jour pour vent, UV, soleil et lune</span>
         </div>
         <div class="daily-columns" aria-hidden="true">
           <span>Jour</span>
@@ -203,6 +203,40 @@
           <span></span>
         </div>
         <div id="dailyList" class="daily-list"></div>
+      </section>
+
+      <!-- Moon Phases -->
+      <section class="card section-card">
+        <div class="section-head">
+          <div>
+            <h3>Phases de la lune</h3>
+            <p id="moonSubtitle" class="meta-text">Cycle lunaire actuel et évolution sur 7 jours</p>
+          </div>
+          <span id="moonHemisphere" class="meta-text">Hémisphère nord</span>
+        </div>
+
+        <div class="moon-overview">
+          <div class="moon-current">
+            <div id="moonHeroIcon" class="moon-hero-icon"></div>
+            <div>
+              <div id="moonPhaseName" class="moon-phase-name">—</div>
+              <div id="moonPhaseMeta" class="meta-text tabular-nums">—</div>
+            </div>
+          </div>
+
+          <div class="moon-milestones">
+            <div class="moon-milestone">
+              <span class="metric-label">Prochaine pleine lune</span>
+              <span id="nextFullMoon" class="metric-val tabular-nums">—</span>
+            </div>
+            <div class="moon-milestone">
+              <span class="metric-label">Prochaine nouvelle lune</span>
+              <span id="nextNewMoon" class="metric-val tabular-nums">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="moonStrip" class="moon-strip"></div>
       </section>
     </main>
 

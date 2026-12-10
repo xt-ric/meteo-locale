@@ -11,6 +11,9 @@
   --accent-soft: rgba(11, 107, 203, 0.14);
   --rain: #0284c7;
   --sun: #d97706;
+  --moon-dark: #334155;
+  --moon-lit: #fde68a;
+  --moon-ring: #cbd5e1;
   --success: #15803d;
   --warning: #b45309;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.04);
@@ -30,6 +33,9 @@
   --accent-soft: rgba(56, 189, 248, 0.18);
   --rain: #38bdf8;
   --sun: #fbbf24;
+  --moon-dark: #1e293b;
+  --moon-lit: #fef08a;
+  --moon-ring: #334155;
   --success: #4ade80;
   --warning: #fbbf24;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.28);
@@ -903,7 +909,7 @@ a:hover {
 
 @media (min-width: 640px) {
   .day-drawer {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
@@ -922,6 +928,123 @@ a:hover {
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
+}
+
+.metric-moon,
+.day-drawer-moon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Moon Phases section */
+.moon-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .moon-overview {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.moon-current {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.moon-hero-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.moon-phase-name {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.moon-milestones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 12px;
+}
+
+@media (min-width: 640px) {
+  .moon-milestones {
+    border-top: 0;
+    padding-top: 0;
+    text-align: right;
+  }
+}
+
+.moon-milestone {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.moon-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(76px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 4px;
+}
+
+.moon-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.moon-tile {
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.moon-tile.is-today {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+}
+
+.moon-tile-day {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text-muted);
+}
+
+.moon-tile.is-today .moon-tile-day {
+  color: var(--text);
+}
+
+.moon-tile-illum {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.moon-tile-phase {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.25;
 }
 
 /* Footer */

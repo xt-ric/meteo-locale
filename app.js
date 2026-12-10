@@ -468,9 +468,129 @@ function chevronSvg() {
   </svg>`;
 }
 
+// ============================================================================
+// Moon Phases (Astronomical synodic cycle + crisp SVG disc)
+// ============================================================================
+const SYNODIC_MONTH = 29.530588853;
+const KNOWN_NEW_MOON_UTC = Date.UTC(2000, 0, 6, 18, 14, 0);
+
+function getMoonPhase(date) {
+  const diffDays = (date.getTime() - KNOWN_NEW_MOON_UTC) / 86400000;
+  const age = ((diffDays % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
+  const phase = age / SYNODIC_MONTH;
+  const illumination = Math.round(((1 - Math.cos(2 * Math.PI * phase)) / 2) * 100);
+
+  let name;
+  let shortName;
+  if (phase < 0.03 || phase >= 0.97) {
+    name = 'Nouvelle lune';
+    shortName = 'Nouvelle';
+  } else if (phase < 0.22) {
+    name = 'Premier croissant';
+    shortName = '1er croiss.';
+  } else if (phase < 0.28) {
+    name = 'Premier quartier';
+    shortName = '1er quart.';
+  } else if (phase < 0.47) {
+    name = 'Gibbeuse croissante';
+    shortName = 'Gibb. croiss.';
+  } else if (phase < 0.53) {
+    name = 'Pleine lune';
+    shortName = 'Pleine';
+  } else if (phase < 0.72) {
+    name = 'Gibbeuse décroissante';
+    shortName = 'Gibb. décr.';
+  } else if (phase < 0.78) {
+    name = 'Dernier quartier';
+    shortName = 'Dern. quart.';
+  } else {
+    name = 'Dernier croissant';
+    shortName = 'Dern. croiss.';
+  }
+
+  const daysToFull = ((0.5 - phase + 1) % 1) * SYNODIC_MONTH;
+  const daysToNew = ((1 - phase) % 1) * SYNODIC_MONTH;
+
+  return {
+    age,
+    phase,
+    illumination,
+    name,
+    shortName,
+    nextFullDate: new Date(date.getTime() + daysToFull * 86400000),
+    nextNewDate: new Date(date.getTime() + daysToNew * 86400000),
+    daysToFull: Math.round(daysToFull),
+    daysToNew: Math.round(daysToNew)
+  };
+}
+
+function moonSvg(phase, size = 28, isSouthern = false) {
+  const r = 12;
+  let litShape = '';
+
+  if (phase > 0.48 && phase < 0.52) {
+    litShape = `<circle cx="16" cy="16" r="${r}" fill="var(--moon-lit)" />`;
+  } else if (phase >= 0.02 && phase <= 0.98) {
+    const angle = phase * 2 * Math.PI;
+    const rx = Math.abs(Math.cos(angle)) * r;
+    const isWaxing = phase < 0.5;
+    const outerSweep = isWaxing ? 1 : 0;
+    const innerSweep = (phase < 0.25 || (phase >= 0.5 && phase < 0.75)) ? 0 : 1;
+    litShape = `<path d="M 16 4 A ${r} ${r} 0 0 ${outerSweep} 16 28 A ${rx.toFixed(2)} ${r} 0 0 ${innerSweep} 16 4 Z" fill="var(--moon-lit)" />`;
+  }
+
+  const flipAttr = isSouthern ? ' transform="scale(-1, 1) translate(-32, 0)"' : '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <g${flipAttr}>
+      <circle cx="16" cy="16" r="${r}" fill="var(--moon-dark)" stroke="var(--moon-ring)" stroke-width="1" />
+      ${litShape}
+    </g>
+  </svg>`;
+}
+
+function fmtMilestoneDate(date, daysAhead) {
+  const dStr = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  if (daysAhead <= 0) return `Aujourd’hui (${dStr})`;
+  if (daysAhead === 1) return `Demain (${dStr})`;
+  return `${dStr} (dans ${daysAhead} j)`;
+}
+
+function renderMoonSection() {
+  const w = state.weather;
+  if (!w) return;
+  const isSouthern = w.city.lat < 0;
+  const todayMoon = getMoonPhase(new Date());
+
+  document.getElementById('moonHemisphere').textContent =
+    isSouthern ? 'Hémisphère sud' : 'Hémisphère nord';
+  document.getElementById('moonHeroIcon').innerHTML = moonSvg(todayMoon.phase, 50, isSouthern);
+  document.getElementById('moonPhaseName').textContent = todayMoon.name;
+  document.getElementById('moonPhaseMeta').textContent =
+    `Illumination : ${todayMoon.illumination}% · Jour ${todayMoon.age.toFixed(1).replace('.', ',')} / 29,5`;
+  document.getElementById('nextFullMoon').textContent =
+    fmtMilestoneDate(todayMoon.nextFullDate, todayMoon.daysToFull);
+  document.getElementById('nextNewMoon').textContent =
+    fmtMilestoneDate(todayMoon.nextNewDate, todayMoon.daysToNew);
+
+  const strip = document.getElementById('moonStrip');
+  strip.innerHTML = w.daily.map((d, i) => {
+    const m = getMoonPhase(d.date);
+    const dayLabel = i === 0
+      ? 'Auj.'
+      : d.date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace(/^\w/, c => c.toUpperCase());
+    return `<div class="moon-tile ${i === 0 ? 'is-today' : ''}" title="${m.name} — Illumination ${m.illumination}%">
+      <span class="moon-tile-day">${dayLabel}</span>
+      ${moonSvg(m.phase, 30, isSouthern)}
+      <span class="moon-tile-illum tabular-nums">${m.illumination}%</span>
+      <span class="moon-tile-phase">${m.shortName}</span>
+    </div>`;
+  }).join('');
+}
+
 function renderDaily() {
   const list = document.getElementById('dailyList');
   const days = state.weather.daily;
+  const isSouthern = state.weather.city.lat < 0;
   const weekMin = Math.min(...days.map(d => d.min));
   const weekMax = Math.max(...days.map(d => d.max));
   const span = Math.max(1, weekMax - weekMin);
@@ -483,6 +603,7 @@ function renderDaily() {
 
   list.innerHTML = days.map((d, i) => {
     const info = weatherInfo(d.code);
+    const moon = getMoonPhase(d.date);
     const leftPct = ((d.min - weekMin) / span) * 100;
     const widthPct = Math.max(10, ((d.max - d.min) / span) * 100);
     const isOpen = state.selectedDayIdx === i;
@@ -506,6 +627,10 @@ function renderDaily() {
         <div class="day-drawer-item">
           <span class="day-drawer-label">Lever / Coucher</span>
           <span class="day-drawer-val tabular-nums">${d.sunrise} – ${d.sunset}</span>
+        </div>
+        <div class="day-drawer-item">
+          <span class="day-drawer-label">Phase lunaire</span>
+          <span class="day-drawer-val day-drawer-moon tabular-nums">${moonSvg(moon.phase, 18, isSouthern)}${moon.name} (${moon.illumination}%)</span>
         </div>
       </div>` : '';
 
@@ -545,6 +670,8 @@ function renderAll() {
   const w = state.weather;
   if (!w) return;
   const info = weatherInfo(w.current.code);
+  const isSouthern = w.city.lat < 0;
+  const todayMoon = getMoonPhase(new Date());
 
   document.getElementById('cityName').textContent = w.city.name;
   document.getElementById('cityRegion').textContent = w.city.region || '';
@@ -564,9 +691,10 @@ function renderAll() {
   document.getElementById('metricUv').textContent = `${w.current.uv} (${uvCategory(w.current.uv)})`;
   document.getElementById('metricPressure').textContent = `${w.current.pressure} hPa`;
   document.getElementById('metricSun').textContent = `${w.current.sunrise} / ${w.current.sunset}`;
+  document.getElementById('metricMoon').innerHTML =
+    `${moonSvg(todayMoon.phase, 18, isSouthern)}<span>${todayMoon.shortName} · ${todayMoon.illumination}%</span>`;
 
   const coordsStr = `${w.city.lat.toFixed(2)}°, ${w.city.lon.toFixed(2)}°`;
-  document.getElementById('metricCoords').textContent = coordsStr;
   document.getElementById('footerCoords').textContent = `${w.city.name} (${coordsStr})`;
 
   renderFavButton();
@@ -576,6 +704,7 @@ function renderAll() {
   renderHourlyChart();
   renderHourlyStrip();
   renderDaily();
+  renderMoonSection();
 }
 
 function escapeHtml(str) {
