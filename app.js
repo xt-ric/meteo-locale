@@ -447,6 +447,27 @@ function highlightHourlyTile() {
   });
 }
 
+function tempToThermalColor(celsius) {
+  if (celsius <= 0) return '#38bdf8';
+  if (celsius <= 7) return '#0ea5e9';
+  if (celsius <= 14) return '#14b8a6';
+  if (celsius <= 21) return '#eab308';
+  if (celsius <= 27) return '#f97316';
+  return '#ef4444';
+}
+
+function rainDropSvg() {
+  return `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+  </svg>`;
+}
+
+function chevronSvg() {
+  return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m6 9 6 6 6-6"></path>
+  </svg>`;
+}
+
 function renderDaily() {
   const list = document.getElementById('dailyList');
   const days = state.weather.daily;
@@ -454,24 +475,61 @@ function renderDaily() {
   const weekMax = Math.max(...days.map(d => d.max));
   const span = Math.max(1, weekMax - weekMin);
 
+  const rangeLegend = document.getElementById('dailyWeekRange');
+  if (rangeLegend) {
+    rangeLegend.textContent =
+      `Barre colorée = écart de température du jour (min → max) sur l'échelle de la semaine (${fmtTemp(weekMin)} à ${fmtTemp(weekMax)})`;
+  }
+
   list.innerHTML = days.map((d, i) => {
     const info = weatherInfo(d.code);
     const leftPct = ((d.min - weekMin) / span) * 100;
     const widthPct = Math.max(10, ((d.max - d.min) / span) * 100);
-    return `<button type="button" class="day-row ${state.selectedDayIdx === i ? 'is-active' : ''}" data-didx="${i}">
-      <span class="day-name">${fmtDayName(d.date, i)}</span>
-      <span class="day-cond">
-        ${weatherSvg(info.icon, 24)}
-        <span class="day-rain tabular-nums">${d.precipProb > 0 ? d.precipProb + '%' : ''}</span>
-      </span>
-      <span class="day-range">
-        <span class="day-min tabular-nums">${fmtTemp(d.min, false)}</span>
-        <span class="day-bar-track">
-          <span class="day-bar-fill" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%"></span>
+    const isOpen = state.selectedDayIdx === i;
+    const grad = `linear-gradient(90deg, ${tempToThermalColor(d.min)}, ${tempToThermalColor(d.max)})`;
+    const barTitle = `De ${fmtTemp(d.min)} à ${fmtTemp(d.max)} (semaine : ${fmtTemp(weekMin)} à ${fmtTemp(weekMax)})`;
+
+    const drawerHtml = isOpen ? `
+      <div class="day-drawer">
+        <div class="day-drawer-item">
+          <span class="day-drawer-label">Amplitude du jour</span>
+          <span class="day-drawer-val tabular-nums">${fmtTemp(d.min)} → ${fmtTemp(d.max)}</span>
+        </div>
+        <div class="day-drawer-item">
+          <span class="day-drawer-label">Vent maximal</span>
+          <span class="day-drawer-val tabular-nums">${fmtWind(d.windMax)}</span>
+        </div>
+        <div class="day-drawer-item">
+          <span class="day-drawer-label">Indice UV max</span>
+          <span class="day-drawer-val tabular-nums">${d.uvMax} (${uvCategory(d.uvMax)})</span>
+        </div>
+        <div class="day-drawer-item">
+          <span class="day-drawer-label">Lever / Coucher</span>
+          <span class="day-drawer-val tabular-nums">${d.sunrise} – ${d.sunset}</span>
+        </div>
+      </div>` : '';
+
+    return `<div class="day-item">
+      <button type="button" class="day-row ${isOpen ? 'is-active' : ''}" data-didx="${i}" aria-expanded="${isOpen}">
+        <span class="day-name">${fmtDayName(d.date, i)}</span>
+        <span class="day-cond">
+          ${weatherSvg(info.icon, 24)}
+          <span class="day-cond-label">${info.label}</span>
         </span>
-        <span class="day-max tabular-nums">${fmtTemp(d.max, false)}</span>
-      </span>
-    </button>`;
+        <span class="day-rain ${d.precipProb === 0 ? 'is-dry' : ''} tabular-nums" title="Risque de pluie : ${d.precipProb}%">
+          ${rainDropSvg()}${d.precipProb}%
+        </span>
+        <span class="day-range" title="${barTitle}">
+          <span class="day-min tabular-nums">${fmtTemp(d.min, false)}</span>
+          <span class="day-bar-track">
+            <span class="day-bar-fill" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%;background:${grad}"></span>
+          </span>
+          <span class="day-max tabular-nums">${fmtTemp(d.max, false)}</span>
+        </span>
+        <span class="day-chevron">${chevronSvg()}</span>
+      </button>
+      ${drawerHtml}
+    </div>`;
   }).join('');
 
   list.querySelectorAll('.day-row').forEach(btn => {
@@ -479,28 +537,8 @@ function renderDaily() {
       const idx = Number(btn.dataset.didx);
       state.selectedDayIdx = state.selectedDayIdx === idx ? null : idx;
       renderDaily();
-      renderSelectedDayDetail();
     });
   });
-}
-
-function renderSelectedDayDetail() {
-  const box = document.getElementById('selectedDayDetail');
-  if (state.selectedDayIdx === null) {
-    box.classList.add('hidden');
-    return;
-  }
-  const d = state.weather.daily[state.selectedDayIdx];
-  const info = weatherInfo(d.code);
-  box.classList.remove('hidden');
-  box.innerHTML = `
-    <strong>${fmtDayName(d.date, state.selectedDayIdx)} — ${info.label}</strong>
-    <div class="day-detail-stats tabular-nums">
-      <span>Pluie max : <strong>${d.precipProb}%</strong></span>
-      <span>Vent max : <strong>${fmtWind(d.windMax)}</strong></span>
-      <span>UV max : <strong>${d.uvMax} (${uvCategory(d.uvMax)})</strong></span>
-      <span>Soleil : <strong>${d.sunrise} – ${d.sunset}</strong></span>
-    </div>`;
 }
 
 function renderAll() {
@@ -538,7 +576,6 @@ function renderAll() {
   renderHourlyChart();
   renderHourlyStrip();
   renderDaily();
-  renderSelectedDayDetail();
 }
 
 function escapeHtml(str) {

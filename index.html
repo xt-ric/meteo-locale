@@ -189,11 +189,20 @@
       <!-- 7-Day Forecast -->
       <section class="card section-card">
         <div class="section-head">
-          <h3>Prévisions sur 7 jours</h3>
-          <span class="meta-text">Cliquez un jour pour les détails</span>
+          <div>
+            <h3>Prévisions sur 7 jours</h3>
+            <p id="dailyWeekRange" class="meta-text">Amplitude thermique min → max sur la semaine</p>
+          </div>
+          <span class="meta-text">Cliquez un jour pour vent, UV et soleil</span>
+        </div>
+        <div class="daily-columns" aria-hidden="true">
+          <span>Jour</span>
+          <span>Météo</span>
+          <span>Pluie</span>
+          <span class="daily-col-temp">Températures (min → max)</span>
+          <span></span>
         </div>
         <div id="dailyList" class="daily-list"></div>
-        <div id="selectedDayDetail" class="day-detail hidden"></div>
       </section>
     </main>
 
